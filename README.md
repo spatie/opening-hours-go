@@ -1,14 +1,16 @@
-# {{description}}
+# A helper to query and format a set of opening hours
 
-[![Latest version](https://img.shields.io/github/v/release/{{owner}}/{{repository}}?style=flat-square)](https://github.com/{{owner}}/{{repository}}/releases)
-[![Tests](https://img.shields.io/github/actions/workflow/status/{{owner}}/{{repository}}/ci.yml?branch=main&style=flat-square)](https://github.com/{{owner}}/{{repository}}/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/{{owner}}/{{repository}}.svg)](https://pkg.go.dev/github.com/{{owner}}/{{repository}})
+[![Latest version](https://img.shields.io/github/v/release/spatie/opening-hours-go?style=flat-square)](https://github.com/spatie/opening-hours-go/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/spatie/opening-hours-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/opening-hours-go/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/spatie/opening-hours-go.svg)](https://pkg.go.dev/github.com/spatie/opening-hours-go)
 
-{{description}}
+With `opening-hours-go` you create a schedule that describes a business' opening hours, which you can query for open or closed on days or specific dates, or use to present the times per day.
+
+A set of opening hours contains a regular schedule, a list of exceptions and optional date filters. The package uses the Go standard library and has no runtime dependencies.
 
 ## Support us
 
-[<img src="https://spatie.be/github-ad-image/{{repository}}.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/{{repository}})
+[<img src="https://spatie.be/github-ad-image/opening-hours-go.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/opening-hours-go)
 
 We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
 
@@ -16,23 +18,41 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer. After the first release:
+Requires Go 1.27 or newer.
 
 ```sh
-go get github.com/{{owner}}/{{repository}}@v0.1.0
+go get github.com/spatie/opening-hours-go@v0.1.0
 ```
-
-During development, use `go work init . ../{{repository}}` from a neighboring application instead of committing a local `replace` directive.
 
 ## Usage
 
 ```go
-import "github.com/{{owner}}/{{repository}}"
+import (
+    "fmt"
+    "time"
 
-greeting := {{package_name}}.Greet("Freek")
+    openinghours "github.com/spatie/opening-hours-go"
+)
+
+hours, err := openinghours.ParseJSON([]byte(`{
+    "monday to friday": ["09:00-12:00", "13:00-18:00"],
+    "saturday": ["09:00-12:00"],
+    "exceptions": {
+        "2016-12-25": [],
+        "01-01": []
+    }
+}`))
+if err != nil {
+    panic(err)
+}
+
+fmt.Println(hours.IsOpenAt(time.Date(2016, 9, 26, 10, 0, 0, 0, time.UTC))) // true
+fmt.Println(hours.IsOpenOn("sunday")) // false, nil
 ```
 
-See the [documentation](https://spatie.be/docs/{{repository}}/v1/introduction).
+Use `New(Config)` for typed definitions, custom date filters, arbitrary metadata and an injected clock. Overnight ranges, recurring exceptions, timezone conversion, next and previous boundaries, open and closed durations, and schema.org structured data are supported.
+
+See the [documentation](https://spatie.be/docs/opening-hours-go/v1/introduction) or read the [repository docs](docs/introduction.md).
 
 ## Testing
 
@@ -54,8 +74,10 @@ Please review [our security policy](SECURITY.md) on how to report security vulne
 
 ## Credits
 
+- [Sebastian De Deyne](https://github.com/sebastiandedeyne)
+- [Kyle Katarn](https://github.com/kylekatarnls)
 - [Freek Van der Herten](https://github.com/freekmurze)
-- [All Contributors](https://github.com/{{owner}}/{{repository}}/graphs/contributors)
+- [All Contributors](https://github.com/spatie/opening-hours-go/graphs/contributors)
 
 ## License
 
