@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "A helper to query and format a set of opening hours"
+githubUrl: https://github.com/spatie/opening-hours-go
 branch: main
 ---
