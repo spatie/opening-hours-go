@@ -1,6 +1,8 @@
 The MIT License (MIT)
 
 Copyright (c) 2026 Spatie <info@spatie.be>
+Copyright (c) Spatie bvba <info@spatie.be>
+Copyright (c) 2026 Freek Van der Herten <freek@spatie.be>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
