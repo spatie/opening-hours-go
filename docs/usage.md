@@ -5,7 +5,7 @@ weight: 3
 
 The package is used through `OpeningHours`. Value types describe a `Time`, a `TimeRange`, a `Day` containing non-overlapping ranges, and a dated `DateTimeRange`.
 
-Examples use these imports:
+Examples use these imports. Query functions take an already configured schedule:
 
 ```go
 import (
@@ -22,7 +22,8 @@ import (
 `ParseJSON` fills a set of opening hours from a JSON definition. Not all days are mandatory. A missing day is closed.
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func regularHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSON([]byte(`{
     "monday": ["09:00-12:00", "13:00-18:00"],
     "exceptions": {
         "2016-12-25": [],
@@ -30,24 +31,21 @@ hours, err := openinghours.ParseJSON([]byte(`{
         "12-25": ["09:00-12:00"]
     }
 }`))
-if err != nil {
-    panic(err)
 }
 ```
 
 `New` takes a typed `Config`. `ParseDay` parses daily hours, and the zero `Day` is closed all day:
 
 ```go
-monday, err := openinghours.ParseDay("09:00-12:00", "13:00-18:00")
-if err != nil {
-    panic(err)
-}
-hours, err := openinghours.New(openinghours.Config{
-    Week: map[string]openinghours.Day{"monday": monday},
-    Exceptions: map[string]openinghours.Day{"12-25": {}},
-})
-if err != nil {
-    panic(err)
+func typedHours() (*openinghours.OpeningHours, error) {
+	monday, err := openinghours.ParseDay("09:00-12:00", "13:00-18:00")
+	if err != nil {
+		return nil, err
+	}
+	return openinghours.New(openinghours.Config{
+		Week:       map[string]openinghours.Day{"monday": monday},
+		Exceptions: map[string]openinghours.Day{"12-25": {}},
+	})
 }
 ```
 
@@ -60,12 +58,11 @@ If no timezone is specified, opening hours assumes you pass dates in the timezon
 If you specify a business timezone, passed dates are converted to it before querying. Returned dates are converted back to the input's location. Alternatively, specify both input and output timezone:
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func zonedHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSON([]byte(`{
     "monday": ["09:00-12:00", "13:00-18:00"],
     "timezone": {"input": "America/New_York", "output": "Europe/Oslo"}
 }`))
-if err != nil {
-    panic(err)
 }
 ```
 
@@ -78,12 +75,12 @@ Schedule wall times use `time.Date`, not elapsed hours after midnight. On spring
 For safety's sake, creating a day with overlapping ranges returns `ErrOverlap`. Explicitly merge them when needed:
 
 ```go
-hours, err := openinghours.ParseJSONAndMerge([]byte(`{
+func mergedHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSONAndMerge([]byte(`{
     "monday": ["08:00-11:00", "10:00-12:00"]
 }`), true)
-if err != nil {
-    panic(err)
 }
+
 // Monday becomes 08:00-12:00.
 ```
 
@@ -94,13 +91,12 @@ if err != nil {
 On construction, set a flag for overflowing times across days. For example, a nightclub opens until 3am on Friday and Saturday:
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func overnightHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSON([]byte(`{
     "overflow": true,
     "friday": ["20:00-03:00"],
     "saturday": ["20:00-03:00"]
 }`))
-if err != nil {
-    panic(err)
 }
 ```
 
@@ -113,7 +109,8 @@ You can also split a night into `22:00-24:00` followed by `00:00-07:00` on the n
 You can add data in definitions then retrieve them. JSON metadata can be strings, numbers, objects or arrays:
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func showMetadata() error {
+	hours, err := openinghours.ParseJSON([]byte(`{
     "monday": {
         "hours": ["09:00-12:00", "13:00-18:00"],
         "data": "Typical Monday"
@@ -124,14 +121,16 @@ hours, err := openinghours.ParseJSON([]byte(`{
     ],
     "exceptions": {"2016-12-25": {"hours": [], "data": "Closed for Christmas"}}
 }`))
-if err != nil {
-    panic(err)
+	if err != nil {
+		return err
+	}
+	monday, err := hours.ForDay(time.Monday)
+	if err != nil {
+		return err
+	}
+	fmt.Println(monday.Data()) // Typical Monday
+	return nil
 }
-monday, err := hours.ForDay(time.Monday)
-if err != nil {
-    panic(err)
-}
-fmt.Println(monday.Data()) // Typical Monday
 ```
 
 Use `Config.Data`, `Day.WithData`, `TimeRange.WithData` or `Time.WithData` to attach any Go value, including application structs. `Data()` returns it. `NewDay` accepts typed ranges with their metadata. JSON range definitions also accept `["09:00-12:00", "metadata"]` pairs.
@@ -141,7 +140,8 @@ Use `Config.Data`, `Day.WithData`, `TimeRange.WithData` or `Time.WithData` to at
 You can use the separator `to` to specify multiple days at once, for the week or for exceptions:
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func holidayHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSON([]byte(`{
     "monday to friday": ["09:00-19:00"],
     "saturday to sunday": [],
     "exceptions": {
@@ -149,8 +149,6 @@ hours, err := openinghours.ParseJSON([]byte(`{
         "2024-06-25 to 2024-07-01": {"hours": [], "data": "Closed for works"}
     }
 }`))
-if err != nil {
-    panic(err)
 }
 ```
 
@@ -161,20 +159,19 @@ Dash-separated forms such as `monday - wednesday`, `11-30-12-01` and `2024-06-25
 A filter takes a date and returns settings for that date. The first filter returning true has precedence over later filters and all exceptions. Returning false means it does not apply. Returning `Day{}, true` closes the entire day.
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{"monday": ["09:00-12:00"]}`),
-    func(config *openinghours.Config) {
-        config.Filters = []openinghours.DateFilter{
-            func(date time.Time) (openinghours.Day, bool) {
-                if date.Month() == time.December && date.Day() == 25 {
-                    return openinghours.Day{}.WithData("Christmas"), true
-                }
-                return openinghours.Day{}, false
-            },
-        }
-    },
-)
-if err != nil {
-    panic(err)
+func filteredHours() (*openinghours.OpeningHours, error) {
+	return openinghours.ParseJSON([]byte(`{"monday": ["09:00-12:00"]}`),
+		func(config *openinghours.Config) {
+			config.Filters = []openinghours.DateFilter{
+				func(date time.Time) (openinghours.Day, bool) {
+					if date.Month() == time.December && date.Day() == 25 {
+						return openinghours.Day{}.WithData("Christmas"), true
+					}
+					return openinghours.Day{}, false
+				},
+			}
+		},
+	)
 }
 ```
 
@@ -207,12 +204,15 @@ Schedules have no mutable setters. Keep configuration in your application and ca
 Returns the next open or close date/time from a given date/time:
 
 ```go
-date := time.Date(2016, 12, 24, 11, 0, 0, 0, time.UTC)
-next, err := hours.NextOpen(date)
-if err != nil {
-    panic(err)
+func showNextOpening(hours *openinghours.OpeningHours) error {
+	date := time.Date(2016, 12, 24, 11, 0, 0, 0, time.UTC)
+	next, err := hours.NextOpen(date)
+	if err != nil {
+		return err
+	}
+	fmt.Println(next.Format("2006-01-02 15:04"))
+	return nil
 }
-fmt.Println(next.Format("2006-01-02 15:04"))
 ```
 
 `NextOpen` skips the current range's opening. `NextClose` includes its end. `PreviousOpen` and `PreviousClose` search backwards. Boundaries are strict, except that PHP-compatible midnight transitions can equal the input. Pass `time.Now()` to search from now.
@@ -222,10 +222,9 @@ The default search horizon is 8 days, or 366 when exceptions are present. Set `C
 All four methods accept an optional `SearchOptions`. `SearchUntil` returns `ErrSearchLimit` if a candidate passes the limit. `Cap` returns the cap instead. Both are absolute instants and apply to same-day candidates too. The cap is checked first. A zero time means no limit.
 
 ```go
-cap := date.Add(30 * time.Minute)
-next, err := hours.NextOpen(date, openinghours.SearchOptions{Cap: cap})
-if err != nil {
-    panic(err)
+func cappedOpening(hours *openinghours.OpeningHours, date time.Time) (time.Time, error) {
+	cap := date.Add(30 * time.Minute)
+	return hours.NextOpen(date, openinghours.SearchOptions{Cap: cap})
 }
 ```
 
@@ -234,13 +233,16 @@ if err != nil {
 `OpenDuration(start, end)` returns signed elapsed open time as `time.Duration`. `ClosedDuration` returns elapsed closed time. Reversing the arguments reverses the sign. Use `.Hours()`, `.Minutes()` or `.Seconds()` for the floating-point values provided by PHP's six `diffIn*` methods.
 
 ```go
-start := time.Date(2016, 12, 24, 11, 0, 0, 0, time.UTC)
-end := time.Date(2016, 12, 24, 16, 34, 25, 0, time.UTC)
-open, err := hours.OpenDuration(start, end)
-if err != nil {
-    panic(err)
+func showOpenDuration(hours *openinghours.OpeningHours) error {
+	start := time.Date(2016, 12, 24, 11, 0, 0, 0, time.UTC)
+	end := time.Date(2016, 12, 24, 16, 34, 25, 0, time.UTC)
+	open, err := hours.OpenDuration(start, end)
+	if err != nil {
+		return err
+	}
+	fmt.Println(open.Hours())
+	return nil
 }
-fmt.Println(open.Hours())
 ```
 
 Duration searches use the configured day limit too. Go durations can represent about 290 years. Keep the input span and accumulated duration within that limit.
@@ -272,7 +274,8 @@ Maps have no iteration order. Use `ForWeekCombined` or `ForWeekConsecutiveDays` 
 `ParseStructuredData` fills the set from a schema.org `OpeningHoursSpecification` JSON array. `dayOfWeek` supports a single name, an array of names, or schema.org URLs:
 
 ```go
-hours, err := openinghours.ParseStructuredData([]byte(`[
+func structuredHours() ([]byte, error) {
+	hours, err := openinghours.ParseStructuredData([]byte(`[
     {
         "@type": "OpeningHoursSpecification",
         "opens": "08:00", "closes": "12:00",
@@ -284,14 +287,11 @@ hours, err := openinghours.ParseStructuredData([]byte(`[
         "validFrom": "2023-12-25", "validThrough": "2023-12-25"
     }
 ]`))
-if err != nil {
-    panic(err)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(hours.AsStructuredData())
 }
-data, err := json.Marshal(hours.AsStructuredData())
-if err != nil {
-    panic(err)
-}
-fmt.Println(string(data))
 ```
 
 Structured data enables overnight ranges by default. `00:00-00:00` means closed all day. `23:59` as a closing time means the end of the day. Seconds in structured input are stripped. Missing opens and closes can both be null. `PublicHolidays` is unsupported.

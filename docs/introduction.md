@@ -8,7 +8,8 @@ With `opening-hours-go` you create a schedule that describes a business' opening
 A set of opening hours is created by passing in a regular schedule and a list of exceptions.
 
 ```go
-hours, err := openinghours.ParseJSON([]byte(`{
+func showStatus() error {
+	hours, err := openinghours.ParseJSON([]byte(`{
     "monday":    ["09:00-12:00", "13:00-18:00"],
     "tuesday":   ["09:00-12:00", "13:00-18:00"],
     "wednesday": ["09:00-12:00"],
@@ -23,20 +24,22 @@ hours, err := openinghours.ParseJSON([]byte(`{
         "12-25": ["09:00-12:00"]
     }
 }`))
-if err != nil {
-    panic(err)
-}
+	if err != nil {
+		return err
+	}
 
-now := time.Now()
-if current, ok := hours.CurrentOpenRange(now); ok {
-    fmt.Println("It's open since", current.Start.Format("Monday 15:04"))
-    fmt.Println("It will close at", current.End.Format("Monday 15:04"))
-} else {
-    next, err := hours.NextOpen(now)
-    if err != nil {
-        panic(err)
-    }
-    fmt.Println("It will re-open at", next.Format("Monday 15:04"))
+	now := time.Now()
+	if current, ok := hours.CurrentOpenRange(now); ok {
+		fmt.Println("It's open since", current.Start.Format("Monday 15:04"))
+		fmt.Println("It will close at", current.End.Format("Monday 15:04"))
+	} else {
+		next, err := hours.NextOpen(now)
+		if err != nil {
+			return err
+		}
+		fmt.Println("It will re-open at", next.Format("Monday 15:04"))
+	}
+	return nil
 }
 ```
 

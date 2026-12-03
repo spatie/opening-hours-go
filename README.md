@@ -28,13 +28,14 @@ go get github.com/spatie/opening-hours-go@v0.1.0
 
 ```go
 import (
-    "fmt"
-    "time"
+	"fmt"
+	"time"
 
-    openinghours "github.com/spatie/opening-hours-go"
+	openinghours "github.com/spatie/opening-hours-go"
 )
 
-hours, err := openinghours.ParseJSON([]byte(`{
+func showHours() error {
+	hours, err := openinghours.ParseJSON([]byte(`{
     "monday to friday": ["09:00-12:00", "13:00-18:00"],
     "saturday": ["09:00-12:00"],
     "exceptions": {
@@ -42,12 +43,18 @@ hours, err := openinghours.ParseJSON([]byte(`{
         "01-01": []
     }
 }`))
-if err != nil {
-    panic(err)
-}
+	if err != nil {
+		return err
+	}
 
-fmt.Println(hours.IsOpenAt(time.Date(2016, 9, 26, 10, 0, 0, 0, time.UTC))) // true
-fmt.Println(hours.IsOpenOn("sunday")) // false, nil
+	fmt.Println(hours.IsOpenAt(time.Date(2016, 9, 26, 10, 0, 0, 0, time.UTC))) // true
+	open, err := hours.IsOpenOn("sunday")
+	if err != nil {
+		return err
+	}
+	fmt.Println(open) // false
+	return nil
+}
 ```
 
 Use `New(Config)` for typed definitions, custom date filters, arbitrary metadata and an injected clock. Overnight ranges, recurring exceptions, timezone conversion, next and previous boundaries, open and closed durations, and schema.org structured data are supported.
