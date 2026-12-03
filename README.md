@@ -6,7 +6,7 @@
 
 With `opening-hours-go` you create a schedule that describes a business' opening hours, which you can query for open or closed on days or specific dates, or use to present the times per day.
 
-A set of opening hours contains a regular schedule, a list of exceptions and optional date filters. The package uses the Go standard library and has no runtime dependencies.
+A set of opening hours is created by passing in a regular schedule and a list of exceptions.
 
 ## Support us
 
@@ -57,7 +57,7 @@ func showHours() error {
 }
 ```
 
-Use `New(Config)` for typed definitions, custom date filters, arbitrary metadata and an injected clock. Overnight ranges, recurring exceptions, timezone conversion, next and previous boundaries, open and closed durations, and schema.org structured data are supported.
+The schedule can be queried for a day in the week, or for a specific date and time. Use `ForWeek` or `ForDay` to get the opening hours for a regular week or day. Use `NextOpen` and `NextClose` to find the next opening or closing time.
 
 See the [documentation](https://spatie.be/docs/opening-hours-go/v1/introduction) or read the [repository docs](docs/introduction.md).
 

@@ -47,4 +47,4 @@ The full-date Christmas exception takes precedence over the recurring one. Filte
 
 The package uses `time.Time`, `time.Location` and `time.Duration` rather than PHP date classes. You can also build typed schedules with `New(Config)`. Date filters are Go functions and metadata can be any Go value.
 
-Start with [installation and setup](installation-and-setup), then read [usage](usage). The PHP package keeps its documentation in its README. These pages follow its introduction, installation, usage and value-object sections, with Go examples and explicit behavior differences.
+Read the [usage section](usage) for the full API.
